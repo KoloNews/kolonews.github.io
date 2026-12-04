@@ -136,6 +136,11 @@ def parse_date(s: str | None) -> datetime | None:
 IMG_IN_HTML = re.compile(r"<img[^>]+src=[\"']([^\"']+)[\"']", re.I)
 
 
+# збірні огляди «головне за день» — про багато подій одразу; вони склеюють різні новини в одну (як VOA今日焦点:
+# Баффет + Хуанг), тому їх не беремо
+DIGEST_RE = re.compile(r"今日焦点|早报|晚报|要闻速览|新闻速览|一周回顾|morning briefing|evening briefing|briefing:|"
+                       r"the download|newsletter|week in review|news roundup|key events|головне за (день|тиждень|ніч)|"
+                       r"дайджест|що відомо на ранок|главное за (день|неделю|ночь)|итоги (дня|недели)|вечерний выпуск", re.I)
 PLACEHOLDER_IMG = re.compile(r"/default\.(jpe?g|png|webp)|placeholder|no[-_]?image|/logo", re.I)
 
 
@@ -212,7 +217,8 @@ def fetch_one(lang: str, feed: tuple) -> tuple[str, list[dict], str | None]:
     err = None
     for attempt in range(3):  # повторюємо, якщо мережа «моргнула»
         try:
-            return lang, parse_feed(http_get(url, timeout=25), source, hints), None
+            items = [i for i in parse_feed(http_get(url, timeout=25), source, hints) if not DIGEST_RE.search(i["title"])]
+            return lang, items, None
         except Exception as e:  # стрічка може тимчасово не працювати — не страшно
             err = e
             time.sleep(2 * (attempt + 1))
