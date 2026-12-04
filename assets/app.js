@@ -172,7 +172,8 @@
     const parts = w.split(/\s+/).filter(Boolean);
     return (parts.length > 1 && parts[0].length <= 4 ? parts[0] : parts[0][0] + (parts[1] ? parts[1][0] : '')).slice(0, 3).toUpperCase();
   };
-  const fresh = (s) => Date.now() - new Date(s.time).getTime() <= DAY_MS;
+  // звичайні новини — 24 год; великі події (s.long: багато видань) — 48 год
+  const fresh = (s) => Date.now() - new Date(s.time).getTime() <= (s.long ? 2 : 1) * DAY_MS;
   const SHORT = { uk: 'УКР', en: 'ENG', ru: 'РУС', zh: '中文', 'zh-Hant': '中文' };
   const baseLang = (c) => String(c || '').split('-')[0];
   const langName = (c) => { try { return new Intl.DisplayNames([state.lang], { type: 'language' }).of(c); } catch (e) { return SHORT[c] || c; } };

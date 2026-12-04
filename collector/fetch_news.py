@@ -43,7 +43,9 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 META_CACHE_FILE = DATA / "meta_cache.json"
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
-WINDOW = timedelta(hours=24)
+WINDOW = timedelta(hours=48)       # збираємо новини за 48 год, але на сайті лишаються:
+SHOW_WINDOW = timedelta(hours=24)  # звичайні — 24 год,
+BIG_SOURCES = 8                    # великі (≥ стількох видань, як смерть Баффета) — усі 48 год (рішення користувача)
 PER_SECTION = 15           # не більше стількох історій у кожному поєднанні «розділ × регіон»
 META_LOOKUPS = 900         # скільки нових сторінок статей максимум відкрити за запуск (опис і фото)
 MAX_IMAGES = 8             # скільки фото в галереї історії
@@ -381,6 +383,7 @@ def build_base(group: list[dict], now: datetime) -> dict:
         "cats": categorize(group),
         "topics": topics_of(group),
         "sourceCount": n_src,
+        "long": n_src >= BIG_SOURCES,  # велика подія — на сайті 48 год
         "color": PALETTE[int(sid, 16) % len(PALETTE)],
         "score": round(n_src * 3 + n_lang * 2 + len(items) * 0.5 + max(0, 24 - hours) / 4, 2),
         "_lead": lead,
@@ -873,6 +876,8 @@ def main() -> int:
     events = merge_events(groups, ai_cache)
     log(f"Об'єднання подій: {len(groups)} груп → {len(events)} історій")
     bases = [build_base(g, now) for g in events]
+    # старші за 24 год лишаються лише великі події (≥ BIG_SOURCES видань)
+    bases = [b for b in bases if b["long"] or now - datetime.fromisoformat(b["time"]) <= SHOW_WINDOW]
     inherit_ids(bases, ai_cache)
     bases.sort(key=lambda s: s["score"], reverse=True)
     # розділи й регіони визначає ШІ (точніше за ключові слова); без ШІ — ключові слова

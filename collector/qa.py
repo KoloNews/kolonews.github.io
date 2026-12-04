@@ -172,8 +172,8 @@ def check(lists: dict, details: dict, img_cache: dict | None = None, now: dateti
     # 4. час, розділи
     for s in uk:
         age = now - datetime.fromisoformat(s["time"])
-        if age > timedelta(hours=24, minutes=30):
-            add("старше 24 годин", t(s))
+        if age > timedelta(hours=48 if s.get("long") else 24, minutes=30):
+            add("застаріла новина", t(s))
         if len(s.get("topics") or []) > 1:
             add("новина в кількох розділах", t(s))
     for tp in TOPICS:
