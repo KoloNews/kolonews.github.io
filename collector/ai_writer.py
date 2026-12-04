@@ -596,7 +596,7 @@ def available(cache: dict) -> bool:
 
 
 def prune(cache: dict, keep_ids: set[str]) -> None:
-    for part in ("stories", "cls"):
+    for part in ("stories", "cls", "rw"):
         st = cache.get(part, {})
         for sid in list(st):
             if sid not in keep_ids:

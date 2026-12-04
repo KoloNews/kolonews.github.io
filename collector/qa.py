@@ -186,12 +186,37 @@ def check(lists: dict, details: dict, img_cache: dict | None = None, now: dateti
         if n < 10:
             add("мало новин у «Популярному»", f"{r}: {n}")
 
+    # 4б. текст ШІ не про ці джерела (злиття різних подій)
+    for s in lists["en"]:
+        d = details["en"].get(s["id"]) or {}
+        if title_mismatch(s["title"], [x.get("title", "") for x in d.get("sources", [])]):
+            add("текст не відповідає джерелам", t(s))
+
     # 5. джерела
     for s in uk:
         d = details["uk"].get(s["id"]) or {}
         if not [x for x in d.get("sources", []) if x.get("url", "#") != "#"]:
             add("без посилань на джерела", t(s))
     return P
+
+
+STOP = set("""about after again against also amid among another around back been before being between both could during each even every from have here into just last like made make many more most much must news next only other over says said same should since some still such than that their them then there these they this those through under until very were what when where which while will with would year years week today first after says report reports amid amid""".split())
+
+
+def _sig(text: str) -> set[str]:
+    """Значущі слова англійського заголовка (перші 5 літер — щоб «Buffett/Buffett's» збігались)."""
+    return {w[:5] for w in re.findall(r"[a-z][a-z'-]{3,}", text.lower()) if w not in STOP}
+
+
+def title_mismatch(title_en: str, source_titles_en: list[str]) -> bool:
+    """Заголовок (текст ШІ) не про ці джерела: його значущі слова є менш ніж у чверті заголовків джерел.
+    Ловить випадки, коли текст однієї події опинився на групі новин про іншу."""
+    t = _sig(title_en)
+    srcs = [_sig(x) for x in source_titles_en if x]
+    if len(t) < 2 or len(srcs) < 2:
+        return False
+    hit = sum(1 for x in srcs if len(t & x) >= 1)
+    return hit / len(srcs) < 0.25
 
 
 def report(P: dict[str, list[str]], log=print, limit: int = 6) -> int:

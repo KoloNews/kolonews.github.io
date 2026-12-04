@@ -948,6 +948,23 @@ def main() -> int:
 
     # 6. для кожної мови сайту
     names = sorted({n for feeds in FEEDS.values() for n, _, _ in feeds})
+    # захист від злиття різних подій: якщо заголовок (текст ШІ) не про ці джерела — новину не показуємо,
+    # а текст ШІ стираємо, щоб написати заново з правильних джерел (лише раз; лише для ≥3 джерел)
+    import qa
+    en_stories, en_details = render_language(shown, "en", tr, ai_stories)
+    det_by = {d["id"]: d for d in en_details}
+    rewritten = ai_cache.setdefault("rw", {})
+    bad = set()
+    for st in en_stories:
+        if st.get("ai") and st["sourceCount"] >= 3 and qa.title_mismatch(
+                st["title"], [x.get("title", "") for x in det_by.get(st["id"], {}).get("sources", [])]):
+            bad.add(st["id"])
+            if st["id"] not in rewritten:
+                rewritten[st["id"]] = now.isoformat()
+                ai_stories.pop(st["id"], None)
+    if bad:
+        log(f"Текст не відповідає джерелам (прибрано, буде переписано): {len(bad)}")
+        shown = [b for b in shown if b["id"] not in bad]
     for L in SITE_LANGS:
         stories, details = render_language(shown, L, tr, ai_stories)
         out = {"lang": L, "generated": now.isoformat(), "sources": names, "perSection": PER_SECTION, "stories": stories}
